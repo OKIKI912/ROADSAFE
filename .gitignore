@@ -1,0 +1,11 @@
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+.env
+.env.*
+!.env.example
+data/roadsafe.db
+.pytest_cache/
+.coverage
+.DS_Store

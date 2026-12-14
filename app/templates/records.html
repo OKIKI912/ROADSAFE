@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Accident Records | ROADSAFE</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <main style="padding:30px;max-width:1200px;margin:auto;">
+        <h1>Accident Records</h1>
+        <p>Manage Nigerian road accident records.</p>
+
+        <a href="{{ url_for('main.add_record') }}">+ Add New Record</a>
+        <a href="{{ url_for('main.dashboard') }}">Back to Dashboard</a>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+                <p>{{ message }}</p>
+            {% endfor %}
+        {% endwith %}
+
+        <div style="overflow-x:auto;margin-top:25px;">
+            <table style="width:100%;border-collapse:collapse;">
+                <thead>
+                    <tr>
+                        <th>ID</th><th>State</th><th>Date</th>
+                        <th>Accident Type</th><th>Fatalities</th>
+                        <th>Injuries</th><th>Source</th><th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for record in records %}
+                    <tr>
+                        <td>{{ record.id }}</td>
+                        <td>{{ record.state }}</td>
+                        <td>{{ record.accident_date }}</td>
+                        <td>{{ record.accident_type or '-' }}</td>
+                        <td>{{ record.fatalities }}</td>
+                        <td>{{ record.injuries }}</td>
+                        <td>{{ record.data_source }}</td>
+                        <td>
+                            <a href="{{ url_for('main.edit_record', record_id=record.id) }}">Edit</a>
+                            <form method="POST" action="{{ url_for('main.delete_record', record_id=record.id) }}" style="display:inline;">
+                                <button type="submit" onclick="return confirm('Delete this record?')">Delete</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="8">No accident records available yet.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </main>
+</body>
+</html>

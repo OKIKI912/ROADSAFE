@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ROADSAFE | Accident Intelligence</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+<aside class="sidebar">
+    <div class="brand"><span>R</span> ROADSAFE</div>
+    <p class="menu-label">MAIN MENU</p>
+    <a class="nav active" href="/">▦ &nbsp; Dashboard</a>
+    <a class="nav" href="/analysis">▥ &nbsp; Data Analysis</a>
+    <a class="nav" href="/prediction">◈ &nbsp; Risk Prediction</a>
+    <a class="nav" href="/records">▤ &nbsp; Accident Records</a>
+    <a class="nav" href="#about">ⓘ &nbsp; About Project</a>
+
+    <div class="sidebar-bottom">
+        <span class="status-dot"></span> System Online
+        <p>ROADSAFE v1.0.0</p>
+    </div>
+</aside>
+
+<main class="main">
+    <header class="topbar">
+        <div>
+            <p class="eyebrow">NIGERIA ROAD SAFETY INTELLIGENCE</p>
+            <h1>Dashboard Overview</h1>
+            <p class="subtitle">Monitor, analyse and understand road accident patterns.</p>
+        </div>
+        <div class="date-box" id="today"></div>
+    </header>
+
+    <section class="welcome">
+        <div>
+            <p class="eyebrow">ROAD ACCIDENT MONITORING SYSTEM</p>
+            <h2>Understanding accidents.<br>Building safer roads.</h2>
+            <p>Data-driven insights into Nigerian road safety.</p>
+        </div>
+        <div class="welcome-icon">🛣️</div>
+    </section>
+
+    <section class="stats">
+        <article class="stat-card">
+            <div class="stat-top"><span>Total Accidents</span><span class="icon">▦</span></div>
+            <h2 id="total">—</h2>
+            <p>Recorded accident cases</p>
+        </article>
+        <article class="stat-card">
+            <div class="stat-top"><span>Fatalities</span><span class="icon red">✚</span></div>
+            <h2 id="fatalities">—</h2>
+            <p>Recorded deaths</p>
+        </article>
+        <article class="stat-card">
+            <div class="stat-top"><span>Injuries</span><span class="icon orange">＋</span></div>
+            <h2 id="injuries">—</h2>
+            <p>Recorded injured persons</p>
+        </article>
+        <article class="stat-card">
+            <div class="stat-top"><span>States Covered</span><span class="icon green">⌖</span></div>
+            <h2 id="states">—</h2>
+            <p>States with recorded cases</p>
+        </article>
+    </section>
+
+    <section class="content-grid" id="analysis">
+        <article class="panel large">
+            <div class="panel-heading">
+                <div><h3>Accident Trends</h3><p>Monthly distribution of recorded cases</p></div>
+            </div>
+            <div class="chart-wrap"><canvas id="trendChart"></canvas></div>
+        </article>
+
+        <article class="panel">
+            <div class="panel-heading">
+                <div><h3>Accident Causes</h3><p>Distribution by reported cause</p></div>
+            </div>
+            <div class="chart-wrap"><canvas id="causeChart"></canvas></div>
+        </article>
+    </section>
+
+    <section class="content-grid second-grid">
+        <article class="panel">
+            <div class="panel-heading">
+                <div><h3>State Distribution</h3><p>Accident records by state</p></div>
+            </div>
+            <div id="stateList" class="empty">No accident records available yet.</div>
+        </article>
+
+        <article class="panel" id="prediction">
+            <div class="panel-heading">
+                <div><h3>Risk Prediction</h3><p>Machine-learning analysis</p></div>
+                <span class="badge">IN DEVELOPMENT</span>
+            </div>
+            <div class="prediction-box">
+                <div class="prediction-symbol">◈</div>
+                <h3>Road Risk Intelligence</h3>
+                <p>Risk prediction will become available after suitable accident data has been collected and the model has been trained and evaluated.</p>
+            </div>
+        </article>
+    </section>
+
+    <section class="panel records" id="records">
+        <div class="panel-heading">
+            <div><h3>Recent Accident Records</h3><p>Latest entries in the database</p></div>
+            <span class="badge">LIVE DATABASE</span>
+        </div>
+        <div class="table-scroll">
+            <table>
+                <thead><tr><th>STATE</th><th>DATE</th><th>ACCIDENT TYPE</th><th>CAUSE</th><th>FATALITIES</th></tr></thead>
+                <tbody id="recordsBody"><tr><td colspan="5" class="empty">No records have been added yet.</td></tr></tbody>
+            </table>
+        </div>
+    </section>
+
+    <section id="about" style="margin-top:40px;padding:30px;background:var(--card-bg,#fff);border-radius:14px;">
+        <h2>About ROADSAFE</h2>
+        <p>ROADSAFE is a Nigerian Road Accident Data Analysis and Prediction System developed to support road safety research through data analysis, visualisation and predictive modelling.</p>
+        <h3>Project Objectives</h3>
+        <ul>
+            <li>Analyse road accident statistics across Nigerian states.</li>
+            <li>Identify accident trends and crash patterns.</li>
+            <li>Explore historical data and generate experimental forecasts.</li>
+            <li>Manage accident records and support data-driven decision-making.</li>
+        </ul>
+        <h3>Data Source</h3>
+        <p>Historical quarterly statistics sourced from the National Bureau of Statistics (NBS), using data attributed to the Federal Road Safety Corps (FRSC).</p>
+        <p><strong>Note:</strong> Predictions are experimental estimates based on available historical data, not guaranteed outcomes.</p>
+        <p>ROADSAFE · Academic Project · Version 1.0.0</p>
+    </section>
+</main>
+
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+</body>
+</html>

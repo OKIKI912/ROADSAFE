@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Data Analysis | ROADSAFE</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        .analysis-container {
+            padding: 25px;
+            max-width: 1300px;
+            margin: auto;
+        }
+
+        .analysis-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .analysis-header a {
+            text-decoration: none;
+            color: #2463eb;
+        }
+
+        .source-label {
+            display: inline-block;
+            padding: 7px 12px;
+            background: #eaf1ff;
+            color: #2463eb;
+            border-radius: 20px;
+            font-size: 13px;
+            margin-top: 8px;
+        }
+
+        .analysis-cards {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 16px;
+            margin-bottom: 25px;
+        }
+
+        .analysis-card, .chart-card {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 2px 12px rgba(0,0,0,.06);
+        }
+
+        .analysis-card p {
+            color: #64748b;
+            margin: 0 0 10px;
+        }
+
+        .analysis-card h2 {
+            margin: 0;
+            color: #2463eb;
+            font-size: 27px;
+        }
+
+        .section-title {
+            margin: 30px 0 15px;
+        }
+
+        .chart-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+        }
+
+        .chart-box {
+            height: 320px;
+            position: relative;
+        }
+
+        .state-chart-box {
+            height: 420px;
+        }
+
+        .ranking-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+            min-width: 480px;
+        }
+
+        .ranking-table th, .ranking-table td {
+            padding: 13px;
+            text-align: left;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .ranking-table th {
+            background: #f1f5f9;
+            color: #334155;
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+        }
+
+        .chart-card h3 {
+            margin-top: 0;
+        }
+
+        .individual-section {
+            margin-top: 30px;
+            padding: 20px;
+            background: #f1f5f9;
+            border-radius: 12px;
+        }
+
+        .individual-section h3 {
+            margin-top: 0;
+        }
+
+        .status {
+            color: #64748b;
+            margin-top: 18px;
+        }
+
+        .analysis-actions {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin-top: 25px;
+        }
+
+        .analysis-actions a {
+            padding: 12px 18px;
+            background: #2463eb;
+            color: white;
+            border-radius: 8px;
+            text-decoration: none;
+        }
+
+        @media(max-width: 600px) {
+            .analysis-cards {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            .analysis-card {
+                padding: 15px;
+            }
+
+            .analysis-card h2 {
+                font-size: 21px;
+            }
+
+            .analysis-container {
+                padding: 15px;
+            }
+
+            .analysis-card h2 {
+                font-size: 23px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<main class="analysis-container">
+
+    <header class="analysis-header">
+        <div>
+            <h1>ROADSAFE Data Analysis</h1>
+            <p>Nigerian Road Accident Statistics</p>
+            <span class="source-label">
+                Official dataset: Q3 2024 | FRSC
+            </span>
+        </div>
+
+        <a href="{{ url_for('main.dashboard') }}">
+            ← Back to Dashboard
+        </a>
+    </header>
+
+    <h2 class="section-title">National Accident Overview</h2>
+
+    <section class="analysis-cards">
+
+        <div class="analysis-card">
+            <p>Total Crash Cases</p>
+            <h2 id="total">0</h2>
+        </div>
+
+        <div class="analysis-card">
+            <p>Fatal Crashes</p>
+            <h2 id="fatal">0</h2>
+        </div>
+
+        <div class="analysis-card">
+            <p>People Killed</p>
+            <h2 id="killed">0</h2>
+        </div>
+
+        <div class="analysis-card">
+            <p>People Injured</p>
+            <h2 id="injured">0</h2>
+        </div>
+
+        <div class="analysis-card">
+            <p>Total Casualties</p>
+            <h2 id="casualties">0</h2>
+        </div>
+
+        <div class="analysis-card">
+            <p>States Covered</p>
+            <h2 id="states">0</h2>
+        </div>
+
+    </section>
+
+    <h2 class="section-title">Accident Classification</h2>
+
+    <section class="chart-grid">
+
+        <div class="chart-card">
+            <h3>Crash Categories</h3>
+            <div class="chart-box">
+                <canvas id="crashChart"></canvas>
+            </div>
+        </div>
+
+        <div class="chart-card">
+            <h3>People Affected</h3>
+            <div class="chart-box">
+                <canvas id="peopleChart"></canvas>
+            </div>
+        </div>
+
+    </section>
+
+    <h2 class="section-title">State-by-State Accident Ranking</h2>
+
+    <section class="chart-grid">
+        <div class="chart-card">
+            <h3>Total Crash Cases by State</h3>
+            <div class="chart-box state-chart-box">
+                <canvas id="stateChart"></canvas>
+            </div>
+        </div>
+    </section>
+
+    <section class="chart-card" style="margin-top:20px;">
+        <h3>Complete State Ranking</h3>
+        <p>All 37 states and the FCT, ranked by reported crash cases.</p>
+        <div class="table-wrapper">
+            <table class="ranking-table">
+                <thead>
+                    <tr>
+                        <th>Rank</th>
+                        <th>State</th>
+                        <th>Crash Cases</th>
+                    </tr>
+                </thead>
+                <tbody id="rankingBody">
+                    <tr><td colspan="3">Loading rankings...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="individual-section">
+        <h3>Separately Entered Accident Records</h3>
+        <p>
+            These records are stored separately from the official
+            quarterly statistics.
+        </p>
+        <p>
+            Total manually entered records:
+            <strong id="individualTotal">0</strong>
+        </p>
+        <p id="individualStatus">Loading...</p>
+    </section>
+
+    <p class="status" id="status">Loading official statistics...</p>
+
+    <div class="analysis-actions">
+        <a href="{{ url_for('main.records') }}">
+            Manage Accident Records
+        </a>
+
+        <a href="{{ url_for('main.dashboard') }}">
+            Dashboard
+        </a>
+    </div>
+
+</main>
+
+<script>
+async function loadAnalysis() {
+    try {
+        const response = await fetch("/api/analysis");
+
+        if (!response.ok) {
+            throw new Error("Analysis API unavailable");
+        }
+
+        const data = await response.json();
+
+        const official = data.official_quarterly_statistics;
+        const summary = official.summary;
+
+        const format = value =>
+            Number(value).toLocaleString();
+
+        document.getElementById("total").textContent =
+            format(summary.total_cases);
+
+        document.getElementById("fatal").textContent =
+            format(summary.fatal_crashes);
+
+        document.getElementById("killed").textContent =
+            format(summary.number_killed);
+
+        document.getElementById("injured").textContent =
+            format(summary.number_injured);
+
+        document.getElementById("casualties").textContent =
+            format(summary.total_casualty);
+
+        document.getElementById("states").textContent =
+            format(summary.states_covered);
+
+        const individual =
+            data.individual_records.summary;
+
+        document.getElementById("individualTotal").textContent =
+            format(individual.total_accidents);
+
+        document.getElementById("individualStatus").textContent =
+            individual.total_accidents === 0
+            ? "No manually entered records available."
+            : "Individual accident records loaded successfully.";
+
+        const chartOptions = {
+            responsive: true,
+            maintainAspectRatio: false
+        };
+
+        // Crash categories
+        new Chart(document.getElementById("crashChart"), {
+            type: "doughnut",
+            data: {
+                labels: Object.keys(official.crash_types),
+                datasets: [{
+                    data: Object.values(official.crash_types),
+                    backgroundColor: [
+                        "#dc3545",
+                        "#2463eb",
+                        "#24a77a"
+                    ]
+                }]
+            },
+            options: chartOptions
+        });
+
+        // People affected
+        new Chart(document.getElementById("peopleChart"), {
+            type: "bar",
+            data: {
+                labels: ["People Killed", "People Injured"],
+                datasets: [{
+                    label: "Number of People",
+                    data: [
+                        summary.number_killed,
+                        summary.number_injured
+                    ],
+                    backgroundColor: ["#dc3545", "#2463eb"]
+                }]
+            },
+            options: {
+                ...chartOptions,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: { precision: 0 }
+                    }
+                }
+            }
+        });
+
+        // State rankings
+        const states = Object.entries(official.by_state)
+            .sort((a, b) => b[1] - a[1]);
+
+        const topTen = states.slice(0, 10);
+
+        document.getElementById("rankingBody").innerHTML =
+            states.map((item, index) => `
+                <tr>
+                    <td>${index + 1}</td>
+                    <td>${item[0]}</td>
+                    <td>${format(item[1])}</td>
+                </tr>
+            `).join("");
+
+        new Chart(document.getElementById("stateChart"), {
+            type: "bar",
+            data: {
+                labels: topTen.map(item => item[0]),
+                datasets: [{
+                    label: "Total Crash Cases",
+                    data: topTen.map(item => item[1]),
+                    backgroundColor: "#2463eb"
+                }]
+            },
+            options: {
+                ...chartOptions,
+                indexAxis: "y",
+                scales: {
+                    x: {
+                        beginAtZero: true,
+                        ticks: { precision: 0 }
+                    }
+                }
+            }
+        });
+
+        document.getElementById("status").textContent =
+            "Official Q3 2024 statistics loaded successfully. Source: FRSC.";
+
+    } catch (error) {
+        document.getElementById("status").textContent =
+            "Could not load analysis: " + error.message;
+    }
+}
+
+loadAnalysis();
+</script>
+
+</body>
+</html>

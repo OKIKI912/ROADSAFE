@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ROADSAFE | Accident Predictions</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        .risk-low { color: #15976b; background: #e9faf3; }
+        .risk-moderate { color: #b77a17; background: #fff5df; }
+        .risk-high { color: #d66b26; background: #fff0e7; }
+        .risk-very-high { color: #d83d4d; background: #fff0f1; }
+        .risk-badge { padding: 6px 9px; border-radius: 6px; font-size: 10px; font-weight: 800; }
+        .metric-note { color: #929daf; font-size: 10px; margin-top: 8px; }
+        .forecast-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+        .table-scroll { overflow-x: auto; }
+        .search-input { padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; font: inherit; font-size: 12px; width: 190px; }
+        .trend-up { color: #d83d4d; font-weight: 700; }
+        .trend-down { color: #15976b; font-weight: 700; }
+        .trend-flat { color: #8490a3; }
+        @media(max-width: 650px) {
+            .forecast-grid { grid-template-columns: 1fr; }
+            .search-input { width: 130px; }
+        }
+    </style>
+</head>
+<body>
+
+<aside class="sidebar">
+    <div class="brand"><span>R</span> ROADSAFE</div>
+    <p class="menu-label">MAIN MENU</p>
+    <a class="nav" href="/">Dashboard</a>
+    <a class="nav" href="/records">Accident Records</a>
+    <a class="nav" href="/analysis">Data Analysis</a>
+    <a class="nav active" href="/prediction">Predictions</a>
+    <div class="sidebar-bottom">
+        <span class="status-dot"></span> System operational
+        <p>Nigerian Road Safety Analytics</p>
+    </div>
+</aside>
+
+<main class="main">
+    <header class="topbar">
+        <div>
+            <p class="eyebrow">PREDICTIVE ANALYTICS</p>
+            <h1>Accident Predictions</h1>
+            <p class="subtitle">Explore estimated accident cases and state-level risk patterns.</p>
+        </div>
+        <div class="date-box">MODEL: LINEAR REGRESSION</div>
+    </header>
+
+    <section class="welcome">
+        <div>
+            <p class="eyebrow">ROADSAFE PREDICTION ENGINE</p>
+            <h2>Understand trends.<br>Prepare for road risks.</h2>
+            <p>Experimental forecasts based on 16 quarters of official historical statistics.</p>
+        </div>
+        <div class="welcome-icon">⌁</div>
+    </section>
+
+    <section class="stats">
+        <div class="stat-card">
+            <div class="stat-top">States analysed <span class="icon">⌖</span></div>
+            <h2 id="stateCount">—</h2>
+            <p>States and FCT</p>
+        </div>
+        <div class="stat-card">
+            <div class="stat-top">Test predictions <span class="icon">◫</span></div>
+            <h2 id="testCount">—</h2>
+            <p>Historical backtesting</p>
+        </div>
+        <div class="stat-card">
+            <div class="stat-top">Model MAE <span class="icon orange">≈</span></div>
+            <h2 id="modelMae">—</h2>
+            <p>Average absolute forecast error</p>
+        </div>
+        <div class="stat-card">
+            <div class="stat-top">Baseline MAE <span class="icon red">↗</span></div>
+            <h2 id="baselineMae">—</h2>
+            <p>Historical-average comparison</p>
+        </div>
+    </section>
+
+    <section class="forecast-grid">
+        <div class="panel">
+            <div class="panel-heading">
+                <div>
+                    <h3>Predicted Accident Cases</h3>
+                    <p>Top 10 states by estimated cases</p>
+                </div>
+                <span class="badge">FORECAST</span>
+            </div>
+            <div class="chart-wrap"><canvas id="forecastChart"></canvas></div>
+        </div>
+
+        <div class="panel">
+            <div class="panel-heading">
+                <div>
+                    <h3>Model Evaluation</h3>
+                    <p>Regression compared with baseline</p>
+                </div>
+                <span class="badge">BACKTEST</span>
+            </div>
+            <div class="prediction-box">
+                <div class="prediction-symbol">◎</div>
+                <h3 id="modelVerdict">Evaluating model...</h3>
+                <p id="modelExplanation">Loading historical backtesting results.</p>
+                <p class="metric-note" id="improvement"></p>
+            </div>
+        </div>
+    </section>
+
+    <section class="panel records">
+        <div class="panel-heading">
+            <div>
+                <h3>State Forecast and Risk Classification</h3>
+                <p>Estimated cases, historical averages and trends</p>
+            </div>
+            <input id="searchState" class="search-input" placeholder="Search state...">
+        </div>
+        <div class="table-scroll">
+            <table>
+                <thead>
+                    <tr>
+                        <th>STATE</th>
+                        <th>PREDICTED CASES</th>
+                        <th>HISTORICAL AVG.</th>
+                        <th>TREND / QUARTER</th>
+                        <th>RISK LEVEL</th>
+                    </tr>
+                </thead>
+                <tbody id="forecastTable">
+                    <tr><td colspan="5">Loading forecasts...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <footer>
+        <span>ROADSAFE Nigerian Road Accident Analysis System</span>
+        <span>Experimental forecasts — not guaranteed outcomes</span>
+    </footer>
+</main>
+
+<script>
+let allForecasts = [];
+
+function riskClass(risk) {
+    return risk.toLowerCase().replaceAll(" ", "-");
+}
+
+function renderTable(items) {
+    const body = document.getElementById("forecastTable");
+
+    if (!items.length) {
+        body.innerHTML = '<tr><td colspan="5">No matching states found.</td></tr>';
+        return;
+    }
+
+    body.innerHTML = items.map(item => {
+        const trend = item.trend_per_quarter;
+        const trendClass = trend > 0 ? "trend-up" :
+                           trend < 0 ? "trend-down" : "trend-flat";
+
+        return `
+            <tr>
+                <td><strong>${item.state}</strong></td>
+                <td>${item.predicted_cases.toLocaleString()}</td>
+                <td>${item.historical_average.toLocaleString()}</td>
+                <td class="${trendClass}">${trend > 0 ? "+" : ""}${trend}</td>
+                <td><span class="risk-badge risk-${riskClass(item.risk_level)}">${item.risk_level}</span></td>
+            </tr>
+        `;
+    }).join("");
+}
+
+async function loadPredictions() {
+    try {
+        const response = await fetch("/api/predictions");
+
+        if (!response.ok) throw new Error("Prediction API unavailable");
+
+        const data = await response.json();
+        allForecasts = data.forecasts;
+
+        document.getElementById("stateCount").textContent = allForecasts.length;
+        document.getElementById("testCount").textContent = data.backtest.test_predictions;
+        document.getElementById("modelMae").textContent = data.backtest.model_mae;
+        document.getElementById("baselineMae").textContent = data.backtest.baseline_mae;
+
+        const better = data.backtest.model_better_than_baseline;
+
+        document.getElementById("modelVerdict").textContent =
+            better ? "Model beats baseline" : "Baseline performs better";
+
+        document.getElementById("modelExplanation").textContent =
+            better
+            ? "The regression model produced a lower average absolute error than the historical-average method."
+            : "The historical-average method produced a lower average absolute error. The model needs improvement.";
+
+        const improvement = (
+            (data.backtest.baseline_mae - data.backtest.model_mae)
+            / data.backtest.baseline_mae * 100
+        );
+
+        document.getElementById("improvement").textContent =
+            `Error difference: ${improvement.toFixed(1)}% compared with baseline.`;
+
+        renderTable(allForecasts);
+
+        new Chart(document.getElementById("forecastChart"), {
+            type: "bar",
+            data: {
+                labels: allForecasts.slice(0, 10).map(x => x.state),
+                datasets: [{
+                    label: "Predicted cases",
+                    data: allForecasts.slice(0, 10).map(x => x.predicted_cases),
+                    backgroundColor: "#2463eb",
+                    borderRadius: 5
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: { y: { beginAtZero: true } }
+            }
+        });
+
+    } catch (error) {
+        document.getElementById("forecastTable").innerHTML =
+            '<tr><td colspan="5">Unable to load predictions. Check that the server is running.</td></tr>';
+        document.getElementById("modelVerdict").textContent = "Loading failed";
+        console.error(error);
+    }
+}
+
+document.getElementById("searchState").addEventListener("input", event => {
+    const query = event.target.value.toLowerCase();
+    renderTable(allForecasts.filter(item =>
+        item.state.toLowerCase().includes(query)
+    ));
+});
+
+loadPredictions();
+</script>
+</body>
+</html>

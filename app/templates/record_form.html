@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ title }} | ROADSAFE</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <main style="padding:30px;max-width:800px;margin:auto;">
+        <h1>{{ title }}</h1>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+                <p>{{ message }}</p>
+            {% endfor %}
+        {% endwith %}
+
+        <form method="POST">
+            {% set fields = [
+                ('state', 'State *'), ('lga', 'Local Government Area'),
+                ('accident_date', 'Accident Date *'), ('accident_time', 'Accident Time'),
+                ('road_location', 'Road Location'), ('accident_type', 'Accident Type'),
+                ('cause', 'Cause'), ('weather', 'Weather'),
+                ('vehicle_type', 'Vehicle Type'), ('fatalities', 'Fatalities'),
+                ('injuries', 'Injuries'), ('data_source', 'Data Source *')
+            ] %}
+
+            {% for name, label in fields %}
+                <label for="{{ name }}">{{ label }}</label><br>
+                <input
+                    id="{{ name }}"
+                    name="{{ name }}"
+                    type="{% if name == 'accident_date' %}date{% elif name == 'accident_time' %}time{% elif name in ['fatalities', 'injuries'] %}number{% else %}text{% endif %}"
+                    value="{{ record[name] if record and record[name] is not none else '' }}"
+                    {% if name in ['state', 'accident_date', 'data_source'] %}required{% endif %}
+                    {% if name in ['fatalities', 'injuries'] %}min="0"{% endif %}
+                    style="width:100%;padding:10px;margin:8px 0 18px;box-sizing:border-box;"
+                >
+            {% endfor %}
+
+            <button type="submit">Save Record</button>
+            <a href="{{ url_for('main.records') }}">Cancel</a>
+        </form>
+    </main>
+</body>
+</html>
