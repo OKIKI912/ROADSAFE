@@ -16,6 +16,9 @@
     <a class="nav" href="/analysis">▥ &nbsp; Data Analysis</a>
     <a class="nav" href="/prediction">◈ &nbsp; Risk Prediction</a>
     <a class="nav" href="/records">▤ &nbsp; Accident Records</a>
+    {% if session.get("roadsafe_admin") %}
+    <a class="nav" href="{{ url_for('main.admin_dashboard') }}">⚙ &nbsp; Admin Control Panel</a>
+    {% endif %}
     <a class="nav" href="#about">ⓘ &nbsp; About Project</a>
 
     <div class="sidebar-bottom">

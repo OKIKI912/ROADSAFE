@@ -6,24 +6,7 @@
     <title>ROADSAFE | Accident Predictions</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <style>
-        .risk-low { color: #15976b; background: #e9faf3; }
-        .risk-moderate { color: #b77a17; background: #fff5df; }
-        .risk-high { color: #d66b26; background: #fff0e7; }
-        .risk-very-high { color: #d83d4d; background: #fff0f1; }
-        .risk-badge { padding: 6px 9px; border-radius: 6px; font-size: 10px; font-weight: 800; }
-        .metric-note { color: #929daf; font-size: 10px; margin-top: 8px; }
-        .forecast-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
-        .table-scroll { overflow-x: auto; }
-        .search-input { padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; font: inherit; font-size: 12px; width: 190px; }
-        .trend-up { color: #d83d4d; font-weight: 700; }
-        .trend-down { color: #15976b; font-weight: 700; }
-        .trend-flat { color: #8490a3; }
-        @media(max-width: 650px) {
-            .forecast-grid { grid-template-columns: 1fr; }
-            .search-input { width: 130px; }
-        }
-    </style>
+
 </head>
 <body>
 
@@ -91,7 +74,7 @@
                 </div>
                 <span class="badge">FORECAST</span>
             </div>
-            <div class="chart-wrap"><canvas id="forecastChart"></canvas></div>
+            <div class="chart-wrap forecast-chart-wrap"><canvas id="forecastChart"></canvas></div>
         </div>
 
         <div class="panel">
@@ -112,12 +95,16 @@
     </section>
 
     <section class="panel records">
-        <div class="panel-heading">
-            <div>
+        <div class="panel-heading forecast-heading">
+            <div class="forecast-heading-copy">
                 <h3>State Forecast and Risk Classification</h3>
                 <p>Estimated cases, historical averages and trends</p>
             </div>
-            <input id="searchState" class="search-input" placeholder="Search state...">
+            <div class="forecast-search">
+                <label for="searchState">Find a state</label>
+                <input id="searchState" class="search-input" type="search" autocomplete="off" placeholder="e.g. Lagos, Oyo, Kano...">
+                <small id="forecastSearchMeta" aria-live="polite">Loading state forecasts...</small>
+            </div>
         </div>
         <div class="table-scroll">
             <table>
@@ -153,8 +140,11 @@ function riskClass(risk) {
 function renderTable(items) {
     const body = document.getElementById("forecastTable");
 
+    const meta = document.getElementById("forecastSearchMeta");
+    if (meta) meta.textContent = `${items.length} of ${allForecasts.length} states shown`;
+
     if (!items.length) {
-        body.innerHTML = '<tr><td colspan="5">No matching states found.</td></tr>';
+        body.innerHTML = '<tr><td class="no-results" colspan="5">No matching states found. Check the spelling or clear your search.</td></tr>';
         return;
     }
 
@@ -165,11 +155,11 @@ function renderTable(items) {
 
         return `
             <tr>
-                <td><strong>${item.state}</strong></td>
-                <td>${item.predicted_cases.toLocaleString()}</td>
-                <td>${item.historical_average.toLocaleString()}</td>
-                <td class="${trendClass}">${trend > 0 ? "+" : ""}${trend}</td>
-                <td><span class="risk-badge risk-${riskClass(item.risk_level)}">${item.risk_level}</span></td>
+                <td data-label="State"><strong>${item.state}</strong></td>
+                <td data-label="Predicted cases">${Number(item.predicted_cases).toLocaleString()}</td>
+                <td data-label="Historical average">${Number(item.historical_average).toLocaleString()}</td>
+                <td data-label="Trend per quarter" class="${trendClass}">${trend > 0 ? "+" : ""}${trend}</td>
+                <td data-label="Risk level"><span class="risk-badge risk-${riskClass(item.risk_level)}">${item.risk_level}</span></td>
             </tr>
         `;
     }).join("");
@@ -221,10 +211,18 @@ async function loadPredictions() {
                 }]
             },
             options: {
+                indexAxis: "y",
                 responsive: true,
                 maintainAspectRatio: false,
-                plugins: { legend: { display: false } },
-                scales: { y: { beginAtZero: true } }
+                animation: { duration: 350 },
+                plugins: {
+                    legend: { display: false },
+                    tooltip: { callbacks: { label: context => ` ${Number(context.raw).toLocaleString()} predicted cases` } }
+                },
+                scales: {
+                    x: { beginAtZero: true, ticks: { precision: 0 } },
+                    y: { grid: { display: false }, ticks: { autoSkip: false } }
+                }
             }
         });
 
@@ -237,10 +235,11 @@ async function loadPredictions() {
 }
 
 document.getElementById("searchState").addEventListener("input", event => {
-    const query = event.target.value.toLowerCase();
-    renderTable(allForecasts.filter(item =>
-        item.state.toLowerCase().includes(query)
-    ));
+    const query = event.target.value.trim().toLocaleLowerCase();
+    const filtered = allForecasts.filter(item =>
+        String(item.state || "").trim().toLocaleLowerCase().includes(query)
+    );
+    renderTable(filtered);
 });
 
 loadPredictions();

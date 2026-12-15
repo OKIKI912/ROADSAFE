@@ -15,11 +15,8 @@ class AccidentPrediction:
         "Q4 2023", "Q1 2024", "Q2 2024", "Q3 2024"
     ]
 
-    def __init__(self):
-        self.db_path = (
-            Path(__file__).parent.parent
-            / "data" / "roadsafe.db"
-        )
+    def __init__(self, db_path=None):
+        self.db_path = Path(db_path) if db_path else (Path(__file__).parent.parent / "data" / "roadsafe.db")
 
     def load_data(self):
         with closing(sqlite3.connect(self.db_path)) as conn:
@@ -28,13 +25,11 @@ class AccidentPrediction:
                 conn
             )
 
-        data["quarter_number"] = data["quarter"].map(
-            {q: i for i, q in enumerate(self.QUARTERS)}
-        )
-
-        return data.sort_values(
-            ["state", "quarter_number"]
-        )
+        if data.empty:
+            data["quarter_number"] = pd.Series(dtype="float64")
+            return data
+        data["quarter_number"] = data["quarter"].map({q: i for i, q in enumerate(self.QUARTERS)})
+        return data.sort_values(["state", "quarter_number"])
 
     def forecast_state(self, state, periods=1):
         data = self.load_data()
@@ -81,6 +76,8 @@ class AccidentPrediction:
     def forecast_all_states(self):
         data = self.load_data()
         results = []
+        if data.empty:
+            return results
 
         for state in sorted(data["state"].unique()):
             result = self.forecast_state(state)
@@ -96,6 +93,8 @@ class AccidentPrediction:
 
     def backtest(self):
         data = self.load_data()
+        if data.empty:
+            return {"test_predictions": 0, "model_mae": 0, "baseline_mae": 0, "model_better_than_baseline": False}
         actual = []
         predicted = []
 

@@ -5,8 +5,8 @@ from contextlib import closing
 
 
 class AccidentAnalysis:
-    def __init__(self):
-        self.db_path = Path(__file__).parent.parent / "data" / "roadsafe.db"
+    def __init__(self, db_path=None):
+        self.db_path = Path(db_path) if db_path else Path(__file__).parent.parent / "data" / "roadsafe.db"
         self.data = pd.DataFrame()
         self.quarterly_data = pd.DataFrame()
 

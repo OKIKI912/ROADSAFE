@@ -132,6 +132,43 @@ class RoadSafeTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn("historical_trends", response.json)
 
+
+    def test_filtered_records_api(self):
+        self.add_sample_record()
+        response = self.client.get("/api/accidents?state=lag")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.json), 1)
+        response = self.client.get("/api/accidents?state=oyo")
+        self.assertEqual(response.json, [])
+
+    def test_csv_export(self):
+        self.add_sample_record()
+        response = self.client.get("/records/export.csv")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b"Lagos", response.data)
+
+    def test_excel_export(self):
+        self.add_sample_record()
+        response = self.client.get("/records/export.xlsx")
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.data.startswith(b"PK"))
+
+    def test_quarterly_api_empty_dataset(self):
+        response = self.client.get("/api/quarterly?year=2024")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json["records"], [])
+
+    def test_invalid_quarterly_year(self):
+        response = self.client.get("/api/quarterly?year=twenty")
+        self.assertEqual(response.status_code, 400)
+
+    def test_admin_routes_require_login(self):
+        self.app.testing = False
+        response = self.client.get("/records/add")
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("/admin/login", response.location)
+        self.app.testing = True
+
     def test_prediction_api(self):
         response = self.client.get("/api/predictions")
         self.assertEqual(response.status_code, 200)

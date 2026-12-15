@@ -7,41 +7,88 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 <body>
-    <main style="padding:30px;max-width:800px;margin:auto;">
-        <h1>{{ title }}</h1>
+
+<aside class="sidebar">
+    <div class="brand"><span>R</span> ROADSAFE</div>
+    <p class="menu-label">MAIN MENU</p>
+    <a class="nav" href="{{ url_for('main.dashboard') }}">Dashboard</a>
+    <a class="nav active" href="{{ url_for('main.records') }}">Accident Records</a>
+    <a class="nav" href="{{ url_for('main.analysis_page') }}">Data Analysis</a>
+    <a class="nav" href="{{ url_for('main.prediction_page') }}">Predictions</a>
+
+    <div class="sidebar-bottom">
+        <span class="status-dot"></span> System operational
+        <p>Nigerian Road Safety Analytics</p>
+    </div>
+</aside>
+
+<main class="main">
+    <header class="topbar">
+        <div>
+            <p class="eyebrow">DATA MANAGEMENT</p>
+            <h1>{{ title }}</h1>
+            <p class="subtitle">Enter accurate incident information in the fields below.</p>
+        </div>
+        <div class="date-box">INCIDENT REGISTER</div>
+    </header>
+
+    <section class="panel form-panel">
+        <div class="panel-heading">
+            <div>
+                <h3>Incident Information</h3>
+                <p>Fields marked * are required.</p>
+            </div>
+        </div>
 
         {% with messages = get_flashed_messages(with_categories=true) %}
             {% for category, message in messages %}
-                <p>{{ message }}</p>
+                <div class="record-message {{ category }}">{{ message }}</div>
             {% endfor %}
         {% endwith %}
 
-        <form method="POST">
+        <form method="POST" class="incident-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             {% set fields = [
-                ('state', 'State *'), ('lga', 'Local Government Area'),
-                ('accident_date', 'Accident Date *'), ('accident_time', 'Accident Time'),
-                ('road_location', 'Road Location'), ('accident_type', 'Accident Type'),
-                ('cause', 'Cause'), ('weather', 'Weather'),
-                ('vehicle_type', 'Vehicle Type'), ('fatalities', 'Fatalities'),
-                ('injuries', 'Injuries'), ('data_source', 'Data Source *')
+                ('state', 'State *'),
+                ('lga', 'Local Government Area'),
+                ('accident_date', 'Accident Date *'),
+                ('accident_time', 'Accident Time'),
+                ('road_location', 'Road Location'),
+                ('accident_type', 'Accident Type'),
+                ('cause', 'Cause'),
+                ('weather', 'Weather'),
+                ('vehicle_type', 'Vehicle Type'),
+                ('fatalities', 'Fatalities'),
+                ('injuries', 'Injuries'),
+                ('data_source', 'Data Source *')
             ] %}
 
             {% for name, label in fields %}
-                <label for="{{ name }}">{{ label }}</label><br>
-                <input
-                    id="{{ name }}"
-                    name="{{ name }}"
-                    type="{% if name == 'accident_date' %}date{% elif name == 'accident_time' %}time{% elif name in ['fatalities', 'injuries'] %}number{% else %}text{% endif %}"
-                    value="{{ record[name] if record and record[name] is not none else '' }}"
-                    {% if name in ['state', 'accident_date', 'data_source'] %}required{% endif %}
-                    {% if name in ['fatalities', 'injuries'] %}min="0"{% endif %}
-                    style="width:100%;padding:10px;margin:8px 0 18px;box-sizing:border-box;"
-                >
+                <div class="form-field">
+                    <label for="{{ name }}">{{ label }}</label>
+                    <input
+                        id="{{ name }}"
+                        name="{{ name }}"
+                        type="{% if name == 'accident_date' %}date{% elif name == 'accident_time' %}time{% elif name in ['fatalities', 'injuries'] %}number{% else %}text{% endif %}"
+                        value="{{ record[name] if record and record[name] is not none else '' }}"
+                        {% if name in ['state', 'accident_date', 'data_source'] %}required{% endif %}
+                        {% if name in ['fatalities', 'injuries'] %}min="0"{% endif %}
+                    >
+                </div>
             {% endfor %}
 
-            <button type="submit">Save Record</button>
-            <a href="{{ url_for('main.records') }}">Cancel</a>
+            <div class="form-actions">
+                <button type="submit" class="record-add-btn">Save Record</button>
+                <a href="{{ url_for('main.records') }}" class="form-cancel-btn">Cancel</a>
+            </div>
         </form>
-    </main>
+    </section>
+
+    <footer>
+        <span>ROADSAFE Nigerian Road Accident Analysis System</span>
+        <span>Incident Data Management</span>
+    </footer>
+</main>
+
 </body>
 </html>

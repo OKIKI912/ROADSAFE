@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Administrator Login | ROADSAFE</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+<style>
+.admin-auth{min-height:100vh;display:grid;place-items:center;padding:22px;box-sizing:border-box;background:#f2f5fa}
+.auth-card{width:100%;max-width:420px;box-sizing:border-box;background:#fff;padding:36px;border:1px solid #e5eaf2;border-radius:16px;box-shadow:0 16px 45px #172b4d12}
+.auth-brand{font-size:22px;font-weight:800;color:#101d35;margin-bottom:32px}
+.auth-brand span{display:inline-grid;place-items:center;background:#2463eb;color:white;width:36px;height:36px;border-radius:10px;margin-right:8px}
+.auth-card h1{font-size:25px;margin:0 0 8px;color:#101d35}
+.auth-card p{color:#7b879a;font-size:14px;line-height:1.6}
+.auth-card label{display:block;font-size:13px;font-weight:600;margin:22px 0 8px}
+.auth-card input[type=password]{width:100%;box-sizing:border-box;padding:13px;border:1px solid #dce3ee;border-radius:8px;font:inherit}
+.auth-card button{width:100%;margin-top:20px;padding:14px;background:#2463eb;color:#fff;border:0;border-radius:8px;font-weight:700;font-size:14px}
+.record-message{padding:12px;margin:16px 0;border-radius:8px;background:#fff0f0;color:#a12b35;font-size:13px}
+.auth-note{margin-top:22px;font-size:12px!important}
+</style>
+</head>
+<body>
+<main class="admin-auth">
+<section class="auth-card">
+<div class="auth-brand"><span>R</span>ROADSAFE</div>
+<h1>Administrator access</h1>
+<p>Sign in to manage incident records and access protected reports.</p>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+{% for category, message in messages %}
+<div class="record-message {{ category }}">{{ message }}</div>
+{% endfor %}
+{% endwith %}
+
+<form method="POST">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<label for="password">Administrator password</label>
+<input id="password" name="password" type="password" autocomplete="current-password" required>
+<button type="submit">Sign in securely</button>
+</form>
+
+<p class="auth-note">Authorised administrators only. ROADSAFE data management portal.</p>
+</section>
+</main>
+</body>
+</html>

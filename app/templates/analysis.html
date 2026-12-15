@@ -11,160 +11,7 @@
 
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
-    <style>
-        .analysis-container {
-            padding: 25px;
-            max-width: 1300px;
-            margin: auto;
-        }
 
-        .analysis-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 15px;
-            margin-bottom: 25px;
-        }
-
-        .analysis-header a {
-            text-decoration: none;
-            color: #2463eb;
-        }
-
-        .source-label {
-            display: inline-block;
-            padding: 7px 12px;
-            background: #eaf1ff;
-            color: #2463eb;
-            border-radius: 20px;
-            font-size: 13px;
-            margin-top: 8px;
-        }
-
-        .analysis-cards {
-            display: grid;
-            grid-template-columns: repeat(3, minmax(0, 1fr));
-            gap: 16px;
-            margin-bottom: 25px;
-        }
-
-        .analysis-card, .chart-card {
-            background: white;
-            padding: 20px;
-            border-radius: 12px;
-            box-shadow: 0 2px 12px rgba(0,0,0,.06);
-        }
-
-        .analysis-card p {
-            color: #64748b;
-            margin: 0 0 10px;
-        }
-
-        .analysis-card h2 {
-            margin: 0;
-            color: #2463eb;
-            font-size: 27px;
-        }
-
-        .section-title {
-            margin: 30px 0 15px;
-        }
-
-        .chart-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-            gap: 20px;
-        }
-
-        .chart-box {
-            height: 320px;
-            position: relative;
-        }
-
-        .state-chart-box {
-            height: 420px;
-        }
-
-        .ranking-table {
-            width: 100%;
-            border-collapse: collapse;
-            margin-top: 15px;
-            min-width: 480px;
-        }
-
-        .ranking-table th, .ranking-table td {
-            padding: 13px;
-            text-align: left;
-            border-bottom: 1px solid #e2e8f0;
-        }
-
-        .ranking-table th {
-            background: #f1f5f9;
-            color: #334155;
-        }
-
-        .table-wrapper {
-            overflow-x: auto;
-        }
-
-        .chart-card h3 {
-            margin-top: 0;
-        }
-
-        .individual-section {
-            margin-top: 30px;
-            padding: 20px;
-            background: #f1f5f9;
-            border-radius: 12px;
-        }
-
-        .individual-section h3 {
-            margin-top: 0;
-        }
-
-        .status {
-            color: #64748b;
-            margin-top: 18px;
-        }
-
-        .analysis-actions {
-            display: flex;
-            gap: 15px;
-            flex-wrap: wrap;
-            margin-top: 25px;
-        }
-
-        .analysis-actions a {
-            padding: 12px 18px;
-            background: #2463eb;
-            color: white;
-            border-radius: 8px;
-            text-decoration: none;
-        }
-
-        @media(max-width: 600px) {
-            .analysis-cards {
-                grid-template-columns: repeat(2, minmax(0, 1fr));
-            }
-
-            .analysis-card {
-                padding: 15px;
-            }
-
-            .analysis-card h2 {
-                font-size: 21px;
-            }
-
-            .analysis-container {
-                padding: 15px;
-            }
-
-            .analysis-card h2 {
-                font-size: 23px;
-            }
-        }
-    </style>
 </head>
 
 <body>
@@ -219,6 +66,17 @@
             <h2 id="states">0</h2>
         </div>
 
+    </section>
+
+    <h2 class="section-title">Historical Year Comparison</h2>
+    <section class="chart-card">
+        <p>Compare official quarterly crash cases across the available years (Q4 2020–Q3 2024).</p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin:12px 0">
+            <select id="compareYearA" aria-label="First comparison year"><option value="2023">2023</option><option value="2020">2020</option><option value="2021">2021</option><option value="2022">2022</option><option value="2024">2024</option></select>
+            <select id="compareYearB" aria-label="Second comparison year"><option value="2024">2024</option><option value="2020">2020</option><option value="2021">2021</option><option value="2022">2022</option><option value="2023">2023</option></select>
+            <button class="record-add-btn" id="compareYears" type="button">Compare years</button>
+        </div>
+        <div id="yearComparison" role="status">Select two years to compare totals.</div>
     </section>
 
     <h2 class="section-title">Accident Classification</h2>
@@ -436,6 +294,25 @@ async function loadAnalysis() {
             "Could not load analysis: " + error.message;
     }
 }
+
+
+async function compareHistoricalYears() {
+    const first = document.getElementById("compareYearA").value;
+    const second = document.getElementById("compareYearB").value;
+    const target = document.getElementById("yearComparison");
+    if (first === second) { target.textContent = "Choose two different years."; return; }
+    try {
+        const [a, b] = await Promise.all([
+            fetch(`/api/quarterly?year=${encodeURIComponent(first)}`).then(r => r.json()),
+            fetch(`/api/quarterly?year=${encodeURIComponent(second)}`).then(r => r.json())
+        ]);
+        const total = result => Object.values(result.quarter_totals || {}).reduce((sum, n) => sum + n, 0);
+        const av = total(a), bv = total(b);
+        const difference = bv - av;
+        target.textContent = `${first}: ${av.toLocaleString()} cases across available quarters. ${second}: ${bv.toLocaleString()} cases across available quarters. Difference (${second} minus ${first}): ${difference > 0 ? "+" : ""}${difference.toLocaleString()}. Note: 2020 and 2024 are partial-year coverage in this dataset.`;
+    } catch (error) { target.textContent = "Unable to load year comparison."; }
+}
+document.getElementById("compareYears").addEventListener("click", compareHistoricalYears);
 
 loadAnalysis();
 </script>

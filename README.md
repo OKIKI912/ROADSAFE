@@ -14,6 +14,11 @@ ROADSAFE is a Python-based web application for analysing Nigerian road accident 
 - SQLite database integration.
 - REST API endpoints.
 - Automated software testing.
+- Searchable incident register with state, type, cause and date filters.
+- Filter-aware CSV, Excel and PDF exports.
+- Quarterly comparison API and year-over-year comparison controls.
+- Top 10 state ranking and expanded forecast explanations.
+- Password-hash-based administrator sign-in for incident-record changes.
 
 ## Technologies
 - Python and Flask
@@ -66,6 +71,20 @@ Open http://127.0.0.1:5000/ in your browser.
 - Accident Records: /records
 - Data Analysis: /analysis
 - Predictions: /prediction
+
+## Additional Features and Administration
+
+Incident records can be filtered on `/records` and exported as CSV, Excel or PDF. The exports apply the same active filters. The official aggregate data can be queried at `/api/quarterly?year=2024` and `/api/quarterly?state=Lagos`. The endpoint returns quarter totals and the top 10 states for the selected range.
+
+Record creation, editing and deletion require administrator sign-in outside automated tests. Configure `ROADSAFE_ADMIN_PASSWORD_HASH` in the deployment environment with a Werkzeug password hash; never store a plain-text password in source control. Generate a hash locally with:
+
+```bash
+python -c "from werkzeug.security import generate_password_hash; print(generate_password_hash(input('New admin password: ')))"
+```
+
+Set the printed value as `ROADSAFE_ADMIN_PASSWORD_HASH`, and ensure `SECRET_KEY` is a long random secret. The login page is `/admin/login`.
+
+The NBS/FRSC source contains quarterly state aggregates, not individual crash coordinates. Consequently, state comparisons must not be presented as precise crash-location mapping. The forecast is a historical trend estimate and its MAE is an error measured in cases, not an accuracy percentage.
 
 ## API Endpoints
 - /api/health

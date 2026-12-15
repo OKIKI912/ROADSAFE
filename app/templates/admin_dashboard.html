@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin Control Panel | ROADSAFE</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+<style>
+.admin-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin:24px 0}
+.admin-stat{background:white;border:1px solid #e7ecf3;border-radius:12px;padding:20px}
+.admin-stat span{font-size:12px;color:#7b879a}
+.admin-stat strong{display:block;font-size:27px;margin-top:10px;color:#101d35}
+.admin-actions{display:flex;flex-wrap:wrap;gap:10px;margin:20px 0}
+.admin-actions a,.admin-actions button{padding:11px 16px;border-radius:8px;background:#2463eb;color:white;text-decoration:none;border:0;font-weight:600;font-size:13px}
+.admin-actions .secondary{background:#eaf0fb;color:#214b91}
+.admin-table{width:100%;border-collapse:collapse;font-size:13px}
+.admin-table th,.admin-table td{text-align:left;padding:13px;border-bottom:1px solid #edf0f5}
+.admin-table th{color:#7b879a;font-size:11px;text-transform:uppercase}
+.admin-table-wrap{overflow-x:auto}
+.admin-logout{margin-left:auto}
+@media(max-width:800px){.admin-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.admin-stat{padding:14px}.admin-stat strong{font-size:21px}.admin-table{min-width:560px}}
+</style>
+</head>
+<body>
+<aside class="sidebar">
+<div class="brand"><span>R</span> ROADSAFE</div>
+<p class="menu-label">ADMINISTRATION</p>
+<a class="nav active" href="{{ url_for('main.admin_dashboard') }}">Control Panel</a>
+<a class="nav" href="{{ url_for('main.records') }}">Accident Records</a>
+<a class="nav" href="{{ url_for('main.analysis_page') }}">Data Analysis</a>
+<a class="nav" href="{{ url_for('main.prediction_page') }}">Predictions</a>
+<div class="sidebar-bottom"><span class="status-dot"></span> Administrator session
+<p>ROADSAFE Data Management</p></div>
+</aside>
+
+<main class="main">
+<header class="topbar">
+<div><p class="eyebrow">SYSTEM ADMINISTRATION</p>
+<h1>Admin Control Panel</h1>
+<p class="subtitle">Manage incident records and access protected reports.</p></div>
+</header>
+
+<div class="admin-actions">
+<a href="{{ url_for('main.add_record') }}">+ Add incident record</a>
+<a class="secondary" href="{{ url_for('main.records') }}">View all records</a>
+<form class="admin-logout" method="POST" action="{{ url_for('main.admin_logout') }}">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<button type="submit" class="secondary">Sign out</button>
+</form>
+</div>
+
+<section class="admin-grid">
+<div class="admin-stat"><span>Total incident records</span><strong>{{ total_records }}</strong></div>
+<div class="admin-stat"><span>Recorded fatalities</span><strong>{{ total_fatalities }}</strong></div>
+<div class="admin-stat"><span>Recorded injuries</span><strong>{{ total_injuries }}</strong></div>
+<div class="admin-stat"><span>States represented</span><strong>{{ states }}</strong></div>
+</section>
+
+<section class="panel">
+<div class="panel-heading"><div><h3>Recent incident records</h3>
+<p>Latest entries in the incident register.</p></div></div>
+<div class="admin-table-wrap">
+<table class="admin-table">
+<thead><tr><th>State</th><th>Date</th><th>Accident type</th><th>Fatalities</th><th>Injuries</th></tr></thead>
+<tbody>
+{% for record in latest_records %}
+<tr><td>{{ record.state }}</td><td>{{ record.accident_date }}</td>
+<td>{{ record.accident_type or 'Not specified' }}</td>
+<td>{{ record.fatalities or 0 }}</td><td>{{ record.injuries or 0 }}</td></tr>
+{% else %}
+<tr><td colspan="5">No incident records have been entered yet.</td></tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+</section>
+<footer><span>ROADSAFE Nigerian Road Accident Analysis System</span><span>Administrator Control Panel</span></footer>
+</main>
+</body>
+</html>
