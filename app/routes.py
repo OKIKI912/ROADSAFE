@@ -287,6 +287,68 @@ def predictions_api():
 
 
 
+
+@main.route("/prediction/export.pdf")
+def export_prediction_pdf():
+    try:
+        from reportlab.lib import colors
+        from reportlab.lib.pagesizes import landscape, A4
+        from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph, Spacer
+        from reportlab.lib.styles import getSampleStyleSheet
+    except ImportError:
+        abort(503, description="PDF export dependency is not installed.")
+
+    forecasts = AccidentPrediction(_database()).forecast_all_states()
+    backtest = AccidentPrediction(_database()).backtest()
+
+    buffer = BytesIO()
+    doc = SimpleDocTemplate(buffer, pagesize=landscape(A4),
+                            rightMargin=24, leftMargin=24,
+                            topMargin=24, bottomMargin=24)
+    styles = getSampleStyleSheet()
+
+    data = [["State", "Predicted Cases", "Historical Average",
+             "Trend / Quarter", "Risk Level", "Quarters"]]
+
+    for item in forecasts:
+        data.append([
+            item["state"], item["predicted_cases"],
+            item["historical_average"], item["trend_per_quarter"],
+            item["risk_level"], item["historical_quarters"]
+        ])
+
+    table = Table(data, repeatRows=1)
+    table.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#14253e")),
+        ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+        ("GRID", (0, 0), (-1, -1), .35, colors.HexColor("#dce3ec")),
+        ("FONTSIZE", (0, 0), (-1, -1), 8),
+        ("ROWBACKGROUNDS", (0, 1), (-1, -1),
+         [colors.white, colors.HexColor("#f3f5f8")]),
+        ("PADDING", (0, 0), (-1, -1), 6),
+    ]))
+
+    story = [
+        Paragraph("ROADSAFE – State Accident Prediction Report", styles["Title"]),
+        Paragraph("Forecast period: Next quarter after Q3 2024", styles["Heading2"]),
+        Paragraph(f"States analysed: {len(forecasts)} | Test predictions: {backtest['test_predictions']}", styles["BodyText"]),
+        Paragraph(f"Model MAE: {backtest['model_mae']} | Baseline MAE: {backtest['baseline_mae']}", styles["BodyText"]),
+        Spacer(1, 12),
+        table,
+        Spacer(1, 16),
+        Paragraph("Methodology", styles["Heading2"]),
+        Paragraph("A linear trend is fitted to each state's quarterly accident history from Q4 2020 to Q3 2024. Forecasts are clipped at zero.", styles["BodyText"]),
+        Spacer(1, 8),
+        Paragraph("Limitations", styles["Heading2"]),
+        Paragraph("The source contains only 16 historical quarters. Traffic-volume and population exposure are not included. Risk bands compare estimates with each state's own historical average. MAE measures average absolute error in accident cases, not percentage accuracy. Forecasts are estimates, not certainties.", styles["BodyText"])
+    ]
+
+    doc.build(story)
+    buffer.seek(0)
+    return send_file(buffer, mimetype="application/pdf",
+                     as_attachment=True,
+                     download_name="roadsafe-state-prediction-report.pdf")
+
 @main.route("/admin")
 @admin_required
 def admin_dashboard():
