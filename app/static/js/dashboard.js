@@ -79,37 +79,22 @@ function makeCharts(trends, crashTypes) {
     });
 }
 
-async function loadDashboard() {
+
+async function loadAnalysis() {
     try {
-        const [analysisResponse, recordsResponse, predictionResponse] =
-            await Promise.all([
-                fetch("/api/analysis"),
-                fetch("/api/accidents"),
-                fetch("/api/predictions")
-            ]);
+        const response = await fetch("/api/analysis");
+        if (!response.ok) throw new Error("Analysis request failed");
 
-        if (!analysisResponse.ok || !recordsResponse.ok ||
-            !predictionResponse.ok) {
-            throw new Error("Could not load dashboard data");
-        }
-
-        const analysis = await analysisResponse.json();
-        const records = await recordsResponse.json();
-        const predictions = await predictionResponse.json();
-
+        const analysis = await response.json();
         const official = analysis.official_quarterly_statistics;
         const summary = official.summary;
-        const individual = analysis.individual_records.summary;
 
         document.getElementById("total").textContent =
             Number(summary.total_cases).toLocaleString();
-
         document.getElementById("fatalities").textContent =
             Number(summary.number_killed).toLocaleString();
-
         document.getElementById("injuries").textContent =
             Number(summary.number_injured).toLocaleString();
-
         document.getElementById("states").textContent =
             summary.states_covered;
 
@@ -120,12 +105,27 @@ async function loadDashboard() {
 
         stateList.innerHTML = states.map(([name, count]) => `
             <p style="display:flex;justify-content:space-between;
-            border-bottom:1px solid #eee;padding:9px 2px;font-size:12px">
+                border-bottom:1px solid #eee;padding:9px 2px;font-size:12px">
                 <span>${escapeHTML(name)}</span>
                 <strong>${Number(count).toLocaleString()}</strong>
             </p>
         `).join("");
 
+        makeCharts(analysis.historical_trends, official.crash_types);
+    } catch (error) {
+        console.error("Analysis loading error:", error);
+        ["total", "fatalities", "injuries", "states"].forEach(id => {
+            document.getElementById(id).textContent = "Unavailable";
+        });
+    }
+}
+
+async function loadRecords() {
+    try {
+        const response = await fetch("/api/accidents");
+        if (!response.ok) throw new Error("Records request failed");
+
+        const records = await response.json();
         const body = document.getElementById("recordsBody");
 
         body.innerHTML = records.length
@@ -139,14 +139,26 @@ async function loadDashboard() {
                 </tr>
             `).join("")
             : '<tr><td colspan="5">No individual records added yet.</td></tr>';
+    } catch (error) {
+        console.error("Records loading error:", error);
+        document.getElementById("recordsBody").innerHTML =
+            '<tr><td colspan="5">Records could not be loaded.</td></tr>';
+    }
+}
 
+async function loadPredictions() {
+    try {
+        const response = await fetch("/api/predictions");
+        if (!response.ok) throw new Error("Predictions request failed");
+
+        const predictions = await response.json();
         const predictionBox = document.querySelector(".prediction-box");
 
         predictionBox.innerHTML = `
             <div class="prediction-symbol">◈</div>
             <h3>Road Risk Intelligence</h3>
             <p>Experimental forecasts are available for
-            ${predictions.forecasts.length} states.</p>
+                ${predictions.forecasts.length} states.</p>
             <p>Model MAE: ${predictions.backtest.model_mae} cases</p>
             <a href="/prediction" style="display:inline-block;margin-top:12px;
             padding:10px 18px;background:#2463eb;color:white;
@@ -154,13 +166,15 @@ async function loadDashboard() {
                 View Predictions →
             </a>
         `;
-
-        makeCharts(analysis.historical_trends, official.crash_types);
-
     } catch (error) {
-        console.error("Dashboard error:", error);
-        document.getElementById("total").textContent = "Error";
+        console.error("Predictions loading error:", error);
+        const box = document.querySelector(".prediction-box");
+        if (box) {
+            box.innerHTML = "<p>Prediction information is temporarily unavailable.</p>";
+        }
     }
 }
 
-loadDashboard();
+loadAnalysis();
+loadRecords();
+loadPredictions();
