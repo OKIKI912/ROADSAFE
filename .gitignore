@@ -9,3 +9,7 @@ data/roadsafe.db
 .pytest_cache/
 .coverage
 .DS_Store
+
+# Local database backups
+data/*.db
+backups/

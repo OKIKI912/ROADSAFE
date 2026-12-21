@@ -16,14 +16,20 @@ class AccidentPrediction:
     ]
 
     def __init__(self, db_path=None):
-        self.db_path = Path(db_path) if db_path else (Path(__file__).parent.parent / "data" / "roadsafe.db")
+        self.database = db_path if hasattr(db_path, "read_dataframe") else None
+        self.db_path = Path(db_path) if db_path and self.database is None else (Path(__file__).parent.parent / "data" / "roadsafe.db")
 
     def load_data(self):
-        with closing(sqlite3.connect(self.db_path)) as conn:
-            data = pd.read_sql_query(
-                "SELECT * FROM quarterly_state_statistics",
-                conn
+        if self.database:
+            data = self.database.read_dataframe(
+                "SELECT * FROM quarterly_state_statistics"
             )
+        else:
+            with closing(sqlite3.connect(self.db_path)) as conn:
+                data = pd.read_sql_query(
+                    "SELECT * FROM quarterly_state_statistics",
+                    conn
+                )
 
         if data.empty:
             data["quarter_number"] = pd.Series(dtype="float64")

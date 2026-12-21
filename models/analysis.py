@@ -6,17 +6,23 @@ from contextlib import closing
 
 class AccidentAnalysis:
     def __init__(self, db_path=None):
-        self.db_path = Path(db_path) if db_path else Path(__file__).parent.parent / "data" / "roadsafe.db"
+        self.database = db_path if hasattr(db_path, "read_dataframe") else None
+        self.db_path = Path(db_path) if db_path and self.database is None else Path(__file__).parent.parent / "data" / "roadsafe.db"
         self.data = pd.DataFrame()
         self.quarterly_data = pd.DataFrame()
 
     # INDIVIDUAL ACCIDENT RECORDS
 
     def load_data(self):
-        with closing(sqlite3.connect(self.db_path)) as connection:
-            self.data = pd.read_sql_query(
-                "SELECT * FROM accidents", connection
+        if self.database:
+            self.data = self.database.read_dataframe(
+                "SELECT * FROM accidents"
             )
+        else:
+            with closing(sqlite3.connect(self.db_path)) as connection:
+                self.data = pd.read_sql_query(
+                    "SELECT * FROM accidents", connection
+                )
 
         if not self.data.empty:
             self.data["accident_date"] = pd.to_datetime(
@@ -85,10 +91,15 @@ class AccidentAnalysis:
 
         query += " ORDER BY state"
 
-        with closing(sqlite3.connect(self.db_path)) as connection:
-            self.quarterly_data = pd.read_sql_query(
-                query, connection, params=params
+        if self.database:
+            self.quarterly_data = self.database.read_dataframe(
+                query, params
             )
+        else:
+            with closing(sqlite3.connect(self.db_path)) as connection:
+                self.quarterly_data = pd.read_sql_query(
+                    query, connection, params=params
+                )
 
         return self.quarterly_data
 

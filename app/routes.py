@@ -249,7 +249,7 @@ def quarterly_api():
 
 @main.route("/api/analysis")
 def analysis_api():
-    analysis = AccidentAnalysis(_database().db_path)
+    analysis = AccidentAnalysis(_database())
     analysis.load_data()
     individual = {"summary": analysis.get_summary(), "by_state": analysis.accidents_by_state(), "by_cause": analysis.accidents_by_cause(), "monthly_trends": analysis.monthly_trends()}
     analysis.load_quarterly_data("Q3 2024")
@@ -269,7 +269,7 @@ def prediction_page():
 
 @main.route("/api/predictions")
 def predictions_api():
-    model = AccidentPrediction(_database().db_path)
+    model = AccidentPrediction(_database())
     forecasts = model.forecast_all_states()
     backtest = model.backtest()
     for item in forecasts:
